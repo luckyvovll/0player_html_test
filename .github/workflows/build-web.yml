@@ -60,6 +60,46 @@ jobs:
               if old not in s:
                   raise SystemExit("Serialization compatibility patch target not found: " + old[:70])
               s = s.replace(old, new, 1)
+          # Instrument the binary level parser so the next failure identifies its exact field.
+          p = Path("src/serialization.cpp")
+          s = p.read_text()
+          s = s.replace(
+              "    if (end - *in < sizeof(T))\n        std::abort();",
+              """    if (end - *in < sizeof(T)) {
+              TraceLog(LOG_ERROR, "DIAG: load_pod truncated: need=%zu remaining=%zu", sizeof(T), (size_t)(end - *in));
+              std::abort();
+          }"""
+          )
+          s = s.replace(
+              "    if (version < 3 || version > 5)\n        std::abort();",
+              """    TraceLog(LOG_INFO, "DIAG: level version=%llu", (unsigned long long)version);
+          if (version < 3 || version > 5) {
+              TraceLog(LOG_ERROR, "DIAG: invalid level version");
+              std::abort();
+          }"""
+          )
+          s = s.replace(
+              "    if (size.x < 2 || size.y < 2 || 1000000 / size.x / size.y == 0)\n        std::abort();",
+              """    TraceLog(LOG_INFO, "DIAG: level size=%d x %d", size.x, size.y);
+          if (size.x < 2 || size.y < 2 || size.x > 1000000 || size.y > 1000000 || 1000000 / size.x / size.y == 0) {
+              TraceLog(LOG_ERROR, "DIAG: invalid level dimensions");
+              std::abort();
+          }"""
+          )
+          s = s.replace(
+              "    if (t > 1000000)\n        std::abort();",
+              """    TraceLog(LOG_INFO, "DIAG: level tile count=%llu", (unsigned long long)t);
+          if (t > 1000000) {
+              TraceLog(LOG_ERROR, "DIAG: invalid tile count");
+              std::abort();
+          }"""
+          )
+          s = s.replace(
+              "    for (int i = 0; i < tiles.size(); ++i) {\n        Tile &tile = tiles.at(i);",
+              """    TraceLog(LOG_INFO, "DIAG: level cells and tiles parsed; bytes remaining=%zu", (size_t)(end - in));
+          for (int i = 0; i < tiles.size(); ++i) {
+              Tile &tile = tiles.at(i);"""
+          )
           p.write_text(s)
           PY
       - name: Build raylib for WebGL2
