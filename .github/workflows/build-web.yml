@@ -60,6 +60,15 @@ jobs:
               if old not in s:
                   raise SystemExit("Serialization compatibility patch target not found: " + old[:70])
               s = s.replace(old, new, 1)
+
+          # Hard verification: the wasm build must consume the 64-bit level header.
+          if "uint64_t version64 = 0;" not in s:
+              raise SystemExit("FATAL: 64-bit level version patch was not applied")
+          if "load_pod(&version64, &in, end);" not in s:
+              raise SystemExit("FATAL: level version is still read with wasm32 size_t")
+          start = s.index("void World::load(")
+          print(s[start:start+650])
+
           # Instrument the binary level parser so the next failure identifies its exact field.
           p = Path("src/serialization.cpp")
           s = p.read_text()
