@@ -28,6 +28,16 @@ jobs:
           p = Path("src/render.cpp")
           s = p.read_text()
           s = s.replace("#version 330", "#version 300 es")
+          old = "assert(m.meshCount == 27);"
+          new = """if (m.meshCount != 27) {
+              TraceLog(LOG_ERROR, "DIAG: tiles.glb meshCount=%d, expected=27", m.meshCount);
+              return;
+          } else {
+              TraceLog(LOG_INFO, "DIAG: tiles.glb meshCount=%d", m.meshCount);
+          }"""
+          if old not in s:
+              raise SystemExit("Could not find expected mesh-count assertion in upstream render.cpp")
+          s = s.replace(old, new)
           p.write_text(s)
           PY
       - name: Build raylib for WebGL2
