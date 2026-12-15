@@ -21,7 +21,7 @@
 <script>
 var Module={
  canvas:document.getElementById('canvas'),
- onRuntimeInitialized:function(){document.getElementById('canvas').focus();},
+ onRuntimeInitialized:function(){document.getElementById('loading').style.display='none';document.getElementById('canvas').focus();},
  onAbort:function(reason){const e=document.getElementById('loading');if(e)e.textContent='游戏加载失败：'+reason;},
  printErr:function(t){console.error('[0PLAYER]',t);}
 };
