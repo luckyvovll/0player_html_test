@@ -39,6 +39,28 @@ jobs:
               raise SystemExit("Could not find expected mesh-count assertion in upstream render.cpp")
           s = s.replace(old, new)
           p.write_text(s)
+
+          # The original level/replay files were serialized on 64-bit systems.
+          # Their size_t fields are uint64_t, while wasm32 size_t is uint32_t.
+          p = Path("src/serialization.cpp")
+          s = p.read_text()
+          replacements = [
+              ("    size_t version = 0;\n    load_pod(&version, &in, end);\n\n    if (version < 3 || version > 5)",
+               "    uint64_t version64 = 0;\n    load_pod(&version64, &in, end);\n    size_t version = (size_t)version64;\n\n    if (version < 3 || version > 5)"),
+              ("    size_t t;\n    load_pod(&t, &in, end);\n    if (t > 1000000)",
+               "    uint64_t t64 = 0;\n    load_pod(&t64, &in, end);\n    size_t t = (size_t)t64;\n    if (t > 1000000)"),
+              ("    size_t version = 0;\n    load_pod(&version, &in, end);\n    size_t action_size = 0;\n    load_pod(&action_size, &in, end);\n    action_size = std::min(action_size, sizeof(Action));",
+               "    uint64_t version64 = 0;\n    load_pod(&version64, &in, end);\n    uint64_t action_size64 = 0;\n    load_pod(&action_size64, &in, end);\n    size_t action_size = std::min((size_t)action_size64, sizeof(Action));"),
+              ("    size_t num_recs = 0;\n    load_pod(&num_recs, &in, end);\n    num_recs = std::min(num_recs, recordings.size());",
+               "    uint64_t num_recs64 = 0;\n    load_pod(&num_recs64, &in, end);\n    size_t num_recs = std::min((size_t)num_recs64, recordings.size());"),
+              ("        size_t t;\n        load_pod(&t, &in, end);\n        for (size_t i = 0; i < t; ++i)",
+               "        uint64_t t64 = 0;\n        load_pod(&t64, &in, end);\n        size_t t = (size_t)t64;\n        for (size_t i = 0; i < t; ++i)")
+          ]
+          for old, new in replacements:
+              if old not in s:
+                  raise SystemExit("Serialization compatibility patch target not found: " + old[:70])
+              s = s.replace(old, new, 1)
+          p.write_text(s)
           PY
       - name: Build raylib for WebGL2
         run: |
