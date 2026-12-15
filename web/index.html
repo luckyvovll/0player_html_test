@@ -12,6 +12,7 @@
 <main id="game">
 <canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
 <div id="loading" role="status">正在加载 0PLAYER…</div>
+<pre id="debug" aria-live="polite">诊断信息：等待游戏初始化</pre>
 <nav id="controls" aria-label="触摸控制">
 <button data-key="ArrowUp" aria-label="上">↑</button>
 <div><button data-key="ArrowLeft" aria-label="左">←</button><button data-key="ArrowDown" aria-label="下">↓</button><button data-key="ArrowRight" aria-label="右">→</button></div>
@@ -19,12 +20,18 @@
 </nav>
 </main>
 <script>
+const debug=document.getElementById('debug');
+function report(message){debug.textContent=(debug.textContent+'\\n'+String(message)).slice(-5000);}
 var Module={
  canvas:document.getElementById('canvas'),
- onRuntimeInitialized:function(){document.getElementById('loading').style.display='none';document.getElementById('canvas').focus();},
- onAbort:function(reason){const e=document.getElementById('loading');if(e)e.textContent='游戏加载失败：'+reason;},
- printErr:function(t){console.error('[0PLAYER]',t);}
+ onRuntimeInitialized:function(){document.getElementById('loading').style.display='none';document.getElementById('canvas').focus();report('Emscripten Runtime 初始化完成');},
+ onAbort:function(reason){const e=document.getElementById('loading');if(e)e.textContent='游戏加载失败：'+reason;report('ABORT: '+reason);},
+ printErr:function(t){console.error('[0PLAYER]',t);report(t);}
 };
+window.addEventListener('error',e=>report('JS错误: '+(e.message||e.error||'unknown')));
+window.addEventListener('unhandledrejection',e=>report('Promise错误: '+e.reason));
+document.getElementById('canvas').addEventListener('webglcontextlost',e=>{e.preventDefault();report('WebGL context lost');});
+report('页面脚本已加载');
 </script>
 <script src="./app.js"></script>
 <script src="./0player.js"></script>
