@@ -13,13 +13,25 @@ jobs:
       - uses: mymindstorm/setup-emsdk@v14
         with:
           version: 3.1.64
+      - name: Fetch upstream game source and assets
+        run: |
+          git clone --depth 1 https://github.com/al13n321/0.5players.git ../upstream
+          cp ../upstream/common.cpp ../upstream/power.cpp ../upstream/update.cpp ../upstream/serialization.cpp ../upstream/render.cpp src/
+          cp -a ../upstream/assets/. assets/
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("src/render.cpp")
+          s = p.read_text()
+          s = s.replace("#version 330", "#version 300 es")
+          p.write_text(s)
+          PY
       - name: Build raylib for WebGL2
         run: |
           git clone --depth 1 --branch 5.5 https://github.com/raysan5/raylib.git ../raylib
           cd ../raylib/src
           emmake make PLATFORM=PLATFORM_WEB -B
       - name: Build game
-        run: ./build-web.sh
+        run: chmod +x build-web.sh && ./build-web.sh
       - name: Verify generated outputs
         run: |
           test -s web/0player.js
