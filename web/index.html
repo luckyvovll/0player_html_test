@@ -21,7 +21,7 @@
 </main>
 <script>
 const debug=document.getElementById('debug');
-function report(message){debug.textContent=(debug.textContent+'\n'+String(message)).slice(-5000);}
+function report(message){debug.textContent=(debug.textContent+'\n'+String(message)).slice(-5000);debug.scrollTop=debug.scrollHeight;requestAnimationFrame(()=>{debug.scrollTop=debug.scrollHeight;});}
 var Module={
  canvas:document.getElementById('canvas'),
  onRuntimeInitialized:function(){document.getElementById('loading').style.display='none';document.getElementById('canvas').focus();report('Emscripten Runtime 初始化完成');},
