@@ -21,11 +21,12 @@
 </main>
 <script>
 const debug=document.getElementById('debug');
-function report(message){debug.textContent=(debug.textContent+'\\n'+String(message)).slice(-5000);}
+function report(message){debug.textContent=(debug.textContent+'\n'+String(message)).slice(-5000);}
 var Module={
  canvas:document.getElementById('canvas'),
  onRuntimeInitialized:function(){document.getElementById('loading').style.display='none';document.getElementById('canvas').focus();report('Emscripten Runtime 初始化完成');},
  onAbort:function(reason){const e=document.getElementById('loading');if(e)e.textContent='游戏加载失败：'+reason;report('ABORT: '+reason);},
+ print:function(t){report(t);},
  printErr:function(t){console.error('[0PLAYER]',t);report(t);}
 };
 window.addEventListener('error',e=>report('JS错误: '+(e.message||e.error||'unknown')));
