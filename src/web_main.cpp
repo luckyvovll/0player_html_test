@@ -48,14 +48,19 @@ int main() {
     EM_ASM({ if (typeof window.sync0PlayerCanvas === 'function') window.sync0PlayerCanvas(); });
 #endif
     SetTargetFPS(60);
+    TraceLog(LOG_INFO, "DIAG: before load_from_file");
     if (!world.load_from_file("assets/level.bin", false)) {
         TraceLog(LOG_ERROR, "Failed to load assets/level.bin");
         world.clear_grid({10, 10});
         world.editor.on = true;
     }
+    TraceLog(LOG_INFO, "DIAG: after load_from_file");
     world.load_replays_from_file();
+    TraceLog(LOG_INFO, "DIAG: after load_replays_from_file");
     world.init_finish();
+    TraceLog(LOG_INFO, "DIAG: after init_finish");
     render_init(world);
+    TraceLog(LOG_INFO, "DIAG: after render_init");
     loaded = true;
 #ifdef PLATFORM_WEB
     EM_ASM({ document.getElementById('loading')?.remove(); });
