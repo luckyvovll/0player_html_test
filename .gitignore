@@ -1,0 +1,9 @@
+# Generated Emscripten output
+web/0player.js
+web/0player.wasm
+web/0player.data
+web/assets/
+
+# Local build output
+*.log
+.DS_Store
